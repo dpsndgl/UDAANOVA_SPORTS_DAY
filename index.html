@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UDAANOVA – DPS Nadergul Sports Day 2026</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <main class="dashboard">
+    <header class="topbar">
+      <img class="dps-logo" src="images/dps-logo.png" alt="Delhi Public School logo" />
+      <div class="school-name">
+        <div>Delhi Public School</div>
+        <span>Nadergul</span>
+      </div>
+      <img class="udaanova-logo" src="images/udaanova-banner.jpeg" alt="UDAANOVA Sports Day" />
+    </header>
+
+    <section class="main-row">
+      <article class="current-card">
+        <img class="current-ribbon" src="images/current-event-panel.png" alt="Current Event" />
+        <div class="event-content">
+          <div class="event-photo-wrap">
+            <img id="currentPhoto" src="images/pom-pom-dance.png" alt="Current sports event" />
+          </div>
+          <div class="event-copy">
+            <h1 id="currentName">POM POM DANCE</h1>
+            <div class="grade-pill" id="currentGrade">Grades 5 &amp; 6</div>
+          </div>
+        </div>
+      </article>
+
+      <aside class="timer-card">
+        <img class="timer-ribbon" src="images/timer-panel.png" alt="Time Remaining" />
+        <div class="timer-display"><div id="countdown" class="digits">05:00</div></div>
+      </aside>
+    </section>
+
+    <section class="upnext-row">
+      <img class="upnext-ribbon" src="images/up-next-panel.png" alt="Up Next" />
+      <div class="upnext-details">
+        <div class="next-copy">
+          <h2 id="nextName">DUMBBELLS DRILL</h2>
+          <span id="nextGrade">Grade 7</span>
+        </div>
+        <div class="next-time">
+          <div class="calendar-icon">▦</div>
+          <div><strong>STARTS IN</strong><span id="nextCountdown">05:00</span></div>
+        </div>
+        <img id="nextPhoto" class="next-photo" src="images/dumbbells-drill.png" alt="Next event" />
+      </div>
+    </section>
+
+    <footer class="footer">
+      <img src="images/sports-silhouette-footer.png" alt="" />
+      <div class="footer-title">Sports Day 2026</div>
+      <div class="footer-tagline">Play <b>•</b> Perform <b>•</b> Excel</div>
+    </footer>
+  </main>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/script.js"></script>
+</body>
+</html>

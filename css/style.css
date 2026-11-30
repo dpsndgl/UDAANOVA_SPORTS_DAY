@@ -1,0 +1,245 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Montserrat:wght@600;700;800;900&display=swap');
+
+:root {
+  --navy: #061b55;
+  --blue: #087bff;
+  --cyan: #28d9ff;
+  --yellow: #ffd51f;
+  --red: #d60012;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: #041b54 url("../images/stadium-background.png") center center / cover fixed no-repeat;
+  color: #fff;
+  font-family: "Montserrat", Arial, sans-serif;
+  overflow-x: hidden;
+}
+.dashboard {
+  width: min(1600px, 100%);
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: clamp(12px, 2vw, 28px);
+  position: relative;
+  isolation: isolate;
+}
+.dashboard::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(2,22,70,.18), rgba(0,32,110,.42));
+}
+.topbar {
+  min-height: clamp(95px, 14vh, 150px);
+  display: grid;
+  grid-template-columns: 130px 1fr minmax(250px, 390px);
+  align-items: center;
+  gap: 22px;
+  padding: 0 3%;
+}
+.dps-logo { width: clamp(88px, 8.5vw, 132px); max-height: 145px; object-fit: contain; justify-self: center; background: transparent; mix-blend-mode: multiply; }
+.school-name {
+  color: #00612f;
+  text-align: center;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 900;
+  font-size: clamp(30px, 4.2vw, 66px);
+  line-height: .95;
+  letter-spacing: .2px;
+  -webkit-text-stroke: .7px #eaffef;
+  text-shadow: 0 2px 0 #eaffef, 0 4px 8px rgba(0,35,15,.35);
+}
+.
+.school-name {
+  color: #FFFBEA;
+  text-align: center;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 900;
+  font-size: clamp(30px, 4.2vw, 66px);
+  line-height: .95;
+  letter-spacing: .2px;
+  -webkit-text-stroke: 1px #075329;
+  text-shadow:
+    0 2px 0 #064522,
+    0 4px 5px rgba(0,0,0,.9),
+    0 0 14px rgba(0,0,0,.65);
+}
+
+.school-name span {
+  display: inline-block;
+  color: #FFFBEA;
+  font-size: .72em;
+  margin-top: 7px;
+  border-top: 3px solid #08743b;
+  padding: 5px 28px 0;
+  -webkit-text-stroke: .6px #075329;
+  text-shadow: 0 3px 5px rgba(0,0,0,.9);
+}
+
+
+.udaanova-logo { width: min(115%, 460px); max-height: 150px; object-fit: contain; justify-self: end; transform: scale(1.08); transform-origin: right center; }
+
+.main-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2.05fr) minmax(330px, .95fr);
+  gap: 22px;
+  margin-top: 12px;
+  align-items: stretch;
+}
+.current-card, .timer-card {
+  min-width: 0;
+  min-height: clamp(270px, 34vw, 420px);
+  border: 3px solid #20cfff;
+  border-radius: 30px;
+  background: linear-gradient(135deg, rgba(3,18,65,.96), rgba(0,54,145,.94));
+  box-shadow: 0 0 12px #00bfff, 0 0 30px rgba(0,124,255,.65), inset 0 0 18px rgba(48,197,255,.28);
+  position: relative;
+  overflow: hidden;
+}
+.current-ribbon {
+  position: absolute;
+  top: -1px; left: 50%;
+  transform: translateX(-50%);
+  width: min(68%, 540px);
+  height: 58px;
+  object-fit: fill;
+  z-index: 2;
+}
+.event-content {
+  height: 100%;
+  min-height: inherit;
+  display: grid;
+  grid-template-columns: 43% 57%;
+  align-items: center;
+  padding: 68px 18px 18px;
+  gap: 14px;
+}
+.event-photo-wrap {
+  height: 100%;
+  min-height: 190px;
+  overflow: hidden;
+  border-radius: 15px;
+  border: 2px solid rgba(255,255,255,.45);
+  box-shadow: 0 0 18px rgba(0,174,255,.55);
+}
+.event-photo-wrap img { width: 100%; height: 100%; min-height: 190px; object-fit: cover; display: block; }
+.event-copy { text-align: center; padding: 12px; }
+.event-copy h1 {
+  margin: 0 0 20px;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: clamp(34px, 4.1vw, 68px);
+  font-style: italic;
+  font-weight: 900;
+  line-height: .98;
+  text-transform: uppercase;
+  text-shadow: 2px 4px 2px #142044, 0 0 12px rgba(255,255,255,.35);
+}
+.grade-pill {
+  display: inline-block;
+  min-width: 68%;
+  padding: 10px 22px;
+  background: linear-gradient(180deg, #fff044, #ffbd00);
+  color: #080808;
+  border-radius: 9px;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: clamp(23px, 2.3vw, 38px);
+  font-weight: 900;
+  font-style: italic;
+  box-shadow: 0 4px 0 #b77c00, 0 0 12px rgba(255,213,31,.65);
+}
+.timer-card {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+.timer-ribbon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  z-index: 0;
+}
+.timer-display {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+  pointer-events: none;
+}
+.digits {
+  margin: 18px 0 0;
+  transform: translateX(7%);
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: clamp(54px, 6vw, 92px);
+  font-weight: 900;
+  color: #ffdf25;
+  line-height: 1;
+  text-shadow: 0 0 10px rgba(255,213,31,.6), 2px 4px 0 #8e5700;
+  font-variant-numeric: tabular-nums;
+}
+
+.upnext-row {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 16px;
+  margin-top: 24px;
+  align-items: center;
+}
+.upnext-ribbon { width: 100%; max-height: 112px; object-fit: contain; }
+.upnext-details {
+  min-height: 128px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(210px, .65fr) 190px;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 20px;
+  border: 3px solid #b8dfff;
+  border-radius: 25px;
+  background: linear-gradient(110deg, #f8fbff, #cfe6ff);
+  color: #071c55;
+  box-shadow: 0 0 18px #27aaff, inset 0 0 12px #fff;
+}
+.next-copy { text-align: center; }
+.next-copy h2 { margin: 0; font-family: "Barlow Condensed", Impact, sans-serif; font-size: clamp(27px, 3vw, 46px); font-weight: 900; text-transform: uppercase; }
+.next-copy span { display: block; font-size: clamp(18px, 1.8vw, 28px); font-weight: 700; margin-top: 3px; }
+.next-time { display: flex; gap: 12px; align-items: center; border-left: 2px solid #df1c2a; padding-left: 18px; }
+.calendar-icon { font-size: 44px; color: #071c55; }
+.next-time strong { display: block; font-size: clamp(14px, 1.3vw, 20px); }
+.next-time span { display: block; color: #d10d1c; font-family: "Barlow Condensed", Impact, sans-serif; font-size: clamp(28px, 3vw, 45px); font-weight: 900; font-variant-numeric: tabular-nums; }
+.next-photo { width: 100%; height: 96px; object-fit: cover; border-radius: 12px; border: 2px solid #fff; box-shadow: 0 2px 8px #607da5; }
+
+.footer { position: relative; margin-top: 16px; min-height: 115px; text-align: center; overflow: hidden; }
+.footer img { width: 100%; height: 110px; object-fit: cover; object-position: center; display: block; }
+.footer-title { position: absolute; top: 22px; left: 0; right: 0; font-family: Georgia, serif; font-style: italic; font-size: clamp(25px, 3vw, 42px); text-shadow: 0 2px 5px #06133b; }
+.footer-tagline { position: absolute; top: 68px; left: 0; right: 0; font-family: Georgia, serif; font-style: italic; font-size: clamp(15px, 1.7vw, 24px); text-shadow: 0 2px 5px #06133b; }
+.footer-tagline b { color: #ffcf25; padding: 0 8px; }
+
+.controls { display: flex; justify-content: center; gap: 10px; margin: 12px 0 4px; }
+.controls button { border: 0; border-radius: 8px; padding: 9px 16px; background: #09265e; color: white; font-weight: 700; cursor: pointer; box-shadow: 0 2px 8px #00143c; }
+.controls button:hover { background: #0c56a8; }
+
+@media (max-width: 900px) {
+  .topbar { grid-template-columns: 76px 1fr 180px; gap: 10px; }
+  .main-row { grid-template-columns: 1fr; }
+  .current-card, .timer-card { min-height: 300px; }
+  .upnext-row { grid-template-columns: 1fr; }
+  .upnext-ribbon { width: 220px; justify-self: start; }
+}
+@media (max-width: 600px) {
+  .topbar { grid-template-columns: 55px 1fr; }
+  .udaanova-logo { grid-column: 1 / -1; justify-self: center; width: 82%; max-height: 140px; transform: none; }
+  .event-content { grid-template-columns: 1fr; padding-top: 66px; }
+  .event-photo-wrap { max-height: 190px; }
+  .timer-card { min-height: 250px; }
+  .upnext-details { grid-template-columns: 1fr; }
+  .next-time { border-left: 0; border-top: 2px solid #df1c2a; padding: 10px 0 0; justify-content: center; }
+  .next-photo { display: none; }
+}
