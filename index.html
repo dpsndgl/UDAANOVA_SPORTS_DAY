@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -33,7 +34,9 @@
 
       <aside class="timer-card">
         <img class="timer-ribbon" src="images/timer-panel.png" alt="Time Remaining" />
-        <div class="timer-display"><div id="countdown" class="digits">05:00</div></div>
+        <div class="timer-display">
+          <div id="countdown" class="digits">05:00</div>
+        </div>
       </aside>
     </section>
 
@@ -46,7 +49,10 @@
         </div>
         <div class="next-time">
           <div class="calendar-icon">▦</div>
-          <div><strong>STARTS IN</strong><span id="nextCountdown">05:00</span></div>
+          <div>
+            <strong>STARTS IN</strong>
+            <span id="nextCountdown">05:00</span>
+          </div>
         </div>
         <img id="nextPhoto" class="next-photo" src="images/dumbbells-drill.png" alt="Next event" />
       </div>
@@ -58,7 +64,8 @@
       <div class="footer-tagline">Play <b>•</b> Perform <b>•</b> Excel</div>
     </footer>
   </main>
-  <script src="/socket.io/socket.io.js"></script>
-  <script src="/js/script.js"></script>
+
+  <script src="https://YOUR-RENDER-SERVICE.onrender.com/socket.io/socket.io.js"></script>
+  <script src="js/script.js"></script>
 </body>
 </html>

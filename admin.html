@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,49 +7,126 @@
   <meta name="theme-color" content="#061943" />
   <title>UDAANOVA Remote Control</title>
   <link rel="stylesheet" href="css/admin.css" />
+  <style>
+    [hidden] { display: none !important; }
+
+    .login-card {
+      background: white;
+      color: #061943;
+      padding: 24px;
+      border-radius: 16px;
+      margin: 24px 0;
+    }
+
+    .login-card h2 { margin-top: 0; }
+
+    .login-card input {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 14px;
+      margin: 12px 0;
+      border: 1px solid #ccd3df;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+
+    .login-card button {
+      width: 100%;
+      padding: 14px;
+      border: 0;
+      border-radius: 8px;
+      background: #123c83;
+      color: white;
+      font-weight: bold;
+      font-size: 16px;
+    }
+
+    .login-message {
+      color: #b42318;
+      min-height: 20px;
+    }
+  </style>
 </head>
 <body>
   <main class="remote">
     <header class="remote-header">
       <div class="brand-mark">U</div>
-      <div><h1>UDAANOVA</h1><p>SPORTS DAY 2026 · REMOTE</p></div>
-      <span id="connection" class="connection offline">Connecting</span>
+      <div>
+        <h1>UDAANOVA</h1>
+        <p>SPORTS DAY 2026 · REMOTE</p>
+      </div>
+      <span id="connection" class="connection offline">OFFLINE</span>
     </header>
 
-    <section class="live-card">
-      <div class="eyebrow">NOW ON DISPLAY</div>
-      <h2 id="currentName">POM POM DANCE</h2>
-      <p id="currentGrade">Grades 5 &amp; 6</p>
-      <div id="adminTimer" class="admin-timer">05:00</div>
-      <div id="statusText" class="status-text">PAUSED</div>
+    <section id="loginPanel" class="login-card">
+      <h2>Admin Login</h2>
+      <p>Enter the authorised admin password to control event information.</p>
+
+      <form id="loginForm">
+        <input
+          id="passwordInput"
+          type="password"
+          placeholder="Enter admin password"
+          autocomplete="current-password"
+          required
+        />
+        <button id="loginButton" type="submit">LOGIN</button>
+      </form>
+
+      <p id="loginMessage" class="login-message" role="alert"></p>
     </section>
 
-    <section class="button-grid">
-      <button class="action start" data-action="start"><span>▶</span> START</button>
-      <button class="action pause" data-action="pause"><span>Ⅱ</span> PAUSE</button>
-      <button class="action next" data-action="next"><span>⏭</span> NEXT EVENT</button>
-      <button class="action reset" data-action="reset"><span>↺</span> RESET TIMER</button>
+    <section id="controlPanel" hidden>
+      <section class="live-card">
+        <div class="eyebrow">CURRENT EVENT</div>
+        <h2 id="currentName">POM POM DANCE</h2>
+        <p id="currentGrade">Grades 5 &amp; 6</p>
+        <div id="adminTimer" class="admin-timer">05:00</div>
+        <div id="statusText" class="status-text">PAUSED</div>
+      </section>
+
+      <section class="button-grid">
+        <button class="action start" data-action="start">
+          <span>▶</span> START
+        </button>
+        <button class="action pause" data-action="pause">
+          <span>Ⅱ</span> PAUSE
+        </button>
+        <button class="action next" data-action="next">
+          <span>⏭</span> NEXT EVENT
+        </button>
+        <button class="action reset" data-action="reset">
+          <span>↺</span> RESET TIMER
+        </button>
+      </section>
+
+      <section class="settings-card">
+        <h3>SET CURRENT EVENT DURATION</h3>
+        <div class="duration-row">
+          <input id="minutesInput" type="number" min="0" max="60" value="5" aria-label="Minutes" />
+          <span>min</span>
+          <input id="secondsInput" type="number" min="0" max="59" value="0" aria-label="Seconds" />
+          <span>sec</span>
+          <button id="setDuration" class="set-button" type="button">SET</button>
+        </div>
+        <p class="hint">Setting a new duration pauses and resets the current event timer.</p>
+      </section>
+
+      <section class="settings-card">
+        <h3>SELECT EVENT</h3>
+        <div id="eventList" class="event-list">
+          <p class="hint">Waiting for server…</p>
+        </div>
+      </section>
+
+      <button id="logoutButton" type="button">LOG OUT</button>
     </section>
 
-    <section class="settings-card">
-      <h3>SET CURRENT EVENT DURATION</h3>
-      <div class="duration-row">
-        <input id="minutesInput" type="number" min="0" max="60" value="5" aria-label="Minutes" />
-        <span>min</span>
-        <input id="secondsInput" type="number" min="0" max="59" value="0" aria-label="Seconds" />
-        <span>sec</span>
-        <button id="setDuration" class="set-button">SET</button>
-      </div>
-      <p class="hint">Setting a new duration pauses and resets the current event timer.</p>
-    </section>
-
-    <section class="settings-card">
-      <h3>SELECT EVENT</h3>
-      <div id="eventList" class="event-list"><p class="hint">Waiting for laptop…</p></div>
-    </section>
-    <footer>Keep this page open on your phone during the demo.</footer>
+    <footer>UDAANOVA · DPS Nadergul Sports Day 2026</footer>
   </main>
-  <script src="/socket.io/socket.io.js"></script>
+
+  <!-- Replace this address with your actual Render service URL later. -->
+  <script src="https://YOUR-RENDER-SERVICE.onrender.com/socket.io/socket.io.js"></script>
   <script src="admin.js"></script>
 </body>
 </html>

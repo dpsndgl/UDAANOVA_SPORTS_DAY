@@ -1,14 +1,95 @@
+
 const express = require("express");
 const http = require("http");
+const crypto = require("crypto");
 const { Server } = require("socket.io");
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
 
-const PORT = 3000;
+const ALLOWED_ORIGIN = "https://dpsndgl.github.io";
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+const TOKEN_SECRET = process.env.TOKEN_SECRET;
 
-// Edit event names, grades, image filenames and durations here.
+const io = new Server(server, {
+  cors: {
+    origin: ALLOWED_ORIGIN,
+    methods: ["GET", "POST"]
+  }
+});
+
+app.use(express.json());
+
+function safeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  const first = Buffer.from(a);
+  const second = Buffer.from(b);
+  return first.length === second.length &&
+    crypto.timingSafeEqual(first, second);
+}
+
+function createToken() {
+  const expires = Date.now() + 12 * 60 * 60 * 1000;
+  const payload = Buffer.from(JSON.stringify({ expires })).toString("base64url");
+  const signature = crypto
+    .createHmac("sha256", TOKEN_SECRET)
+    .update(payload)
+    .digest("base64url");
+
+  return `${payload}.${signature}`;
+}
+
+function verifyToken(token) {
+  if (!token || !TOKEN_SECRET) return false;
+
+  const parts = token.split(".");
+  if (parts.length !== 2) return false;
+
+  const [payload, signature] = parts;
+  const expected = crypto
+    .createHmac("sha256", TOKEN_SECRET)
+    .update(payload)
+    .digest("base64url");
+
+  if (!safeEqual(signature, expected)) return false;
+
+  try {
+    const data = JSON.parse(
+      Buffer.from(payload, "base64url").toString()
+    );
+    return Number(data.expires) > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+app.get("/health", (req, res) => {
+  res.json({ status: "UDAANOVA server is running" });
+});
+
+app.post("/api/login", (req, res) => {
+  if (!ADMIN_PASSWORD || !TOKEN_SECRET) {
+    return res.status(500).json({
+      success: false,
+      message: "Server authentication is not configured."
+    });
+  }
+
+  const password = req.body?.password;
+
+  if (!safeEqual(password, ADMIN_PASSWORD)) {
+    return res.status(401).json({
+      success: false,
+      message: "Incorrect password."
+    });
+  }
+
+  res.json({
+    success: true,
+    token: createToken()
+  });
+});
+
 const events = [
   { name: "POM POM DANCE", grade: "Grades 5 & 6", image: "pom-pom-dance.png", durationSeconds: 300 },
   { name: "DUMBBELLS DRILL", grade: "Grade 7", image: "dumbbells-drill.png", durationSeconds: 300 },
@@ -24,15 +105,13 @@ let running = false;
 let lastTick = Date.now();
 
 function currentState() {
-  const current = events[currentIndex];
-  const next = events[(currentIndex + 1) % events.length];
   return {
     currentIndex,
-    current,
-    next,
+    current: events[currentIndex],
+    next: events[(currentIndex + 1) % events.length],
     remaining,
     running,
-    events: events.map((e, index) => ({ ...e, index }))
+    events: events.map((event, index) => ({ ...event, index }))
   };
 }
 
@@ -42,6 +121,7 @@ function broadcast() {
 
 function selectEvent(index, autoStart = false) {
   if (!Number.isInteger(index) || index < 0 || index >= events.length) return;
+
   currentIndex = index;
   remaining = events[currentIndex].durationSeconds;
   running = autoStart;
@@ -53,75 +133,94 @@ io.on("connection", (socket) => {
   socket.emit("state", currentState());
 
   socket.on("admin:command", (payload = {}) => {
+    if (!verifyToken(socket.handshake.auth?.token)) {
+      socket.emit("admin:error", "Admin login required.");
+      return;
+    }
+
     switch (payload.action) {
       case "start":
         running = true;
         lastTick = Date.now();
         break;
+
       case "pause":
         running = false;
         break;
+
       case "toggle":
         running = !running;
         lastTick = Date.now();
         break;
+
       case "next":
         currentIndex = (currentIndex + 1) % events.length;
         remaining = events[currentIndex].durationSeconds;
         running = true;
         lastTick = Date.now();
         break;
+
       case "previous":
         currentIndex = (currentIndex - 1 + events.length) % events.length;
         remaining = events[currentIndex].durationSeconds;
         running = false;
         lastTick = Date.now();
         break;
+
       case "reset":
         remaining = events[currentIndex].durationSeconds;
         running = false;
         lastTick = Date.now();
         break;
+
       case "select":
         selectEvent(Number(payload.index), false);
         return;
+
       case "set-duration": {
-        const seconds = Math.max(10, Math.min(3600, Number(payload.seconds) || 300));
+        const seconds = Math.max(
+          10,
+          Math.min(3600, Number(payload.seconds) || 300)
+        );
         events[currentIndex].durationSeconds = seconds;
         remaining = seconds;
         running = false;
         lastTick = Date.now();
         break;
       }
+
       default:
         return;
     }
+
     broadcast();
   });
 });
 
 setInterval(() => {
   const now = Date.now();
+
   if (running) {
     const elapsed = Math.floor((now - lastTick) / 1000);
+
     if (elapsed > 0) {
       remaining = Math.max(0, remaining - elapsed);
       lastTick += elapsed * 1000;
+
       if (remaining === 0) {
         currentIndex = (currentIndex + 1) % events.length;
         remaining = events[currentIndex].durationSeconds;
-        // Keep running through the event sequence automatically.
       }
     }
   } else {
     lastTick = now;
   }
+
   broadcast();
 }, 1000);
 
-app.use(express.static(__dirname));
+const PORT = process.env.PORT || 3000;
 
 server.listen(PORT, "0.0.0.0", () => {
-  console.log(`UDAANOVA server running on http://localhost:${PORT}`);
-  console.log("On your phone, open http://YOUR-LAPTOP-IP:3000/admin.html");
+  console.log(`UDAANOVA server running on port ${PORT}`);
 });
