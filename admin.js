@@ -1,7 +1,7 @@
 
 // Replace this placeholder with your actual Render service URL later.
-const RENDER_URL = "https://YOUR-RENDER-SERVICE.onrender.com";
 
+const RENDER_URL = "https://udaanova-sports-day.onrender.com";
 const $ = (id) => document.getElementById(id);
 
 let socket = null;

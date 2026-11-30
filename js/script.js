@@ -1,5 +1,5 @@
 
-const RENDER_URL = "https://YOUR-RENDER-SERVICE.onrender.com";
+const RENDER_URL = "https://udaanova-sports-day.onrender.com";
 
 const socket = io(RENDER_URL);
 const $ = (id) => document.getElementById(id);
