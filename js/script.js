@@ -1,6 +1,6 @@
 
-const RENDER_URL = "https://udaanova-sports-day.onrender.com";
-const socket = io(RENDER_URL);
+const SERVER_URL = window.location.origin;
+const socket = io(SERVER_URL);
 const $ = (id) => document.getElementById(id);
 
 function formatTime(totalSeconds) {
@@ -16,11 +16,21 @@ function formatTime(totalSeconds) {
 
 function getImageUrl(event) {
   const image = event.image_url || event.image || "";
+
   if (!image) return "";
-  return image.startsWith("http") ? image : `images/${image}`;
+
+  if (/^https?:\/\//i.test(image)) return image;
+
+  if (image.startsWith("/")) return image;
+
+  if (image.startsWith("images/")) return `/${image}`;
+
+  return `/images/${image}`;
 }
 
 function updateGrade(element, event) {
+  if (!element) return;
+
   const showGrade = event.show_grade !== false;
   const grade = event.grade || "";
 
@@ -40,11 +50,10 @@ function getYouTubeEmbedUrl(url) {
     } else if (parsed.hostname.includes("youtube.com")) {
       videoId = parsed.searchParams.get("v") || "";
 
-      if (!videoId && parsed.pathname.startsWith("/live/")) {
-        videoId = parsed.pathname.split("/")[2];
-      }
-
-      if (!videoId && parsed.pathname.startsWith("/embed/")) {
+      if (!videoId && (
+        parsed.pathname.startsWith("/live/") ||
+        parsed.pathname.startsWith("/embed/")
+      )) {
         videoId = parsed.pathname.split("/")[2];
       }
     }
@@ -61,6 +70,7 @@ function getYouTubeEmbedUrl(url) {
 
 function updateLiveStream(state) {
   const settings = state.settings || {};
+
   const liveUrl =
     state.youtubeLiveUrl ||
     state.youtube_live_url ||
@@ -68,6 +78,7 @@ function updateLiveStream(state) {
     "";
 
   const embedUrl = getYouTubeEmbedUrl(liveUrl);
+
   const section = $("liveSection");
   const frame = $("liveFrame");
 
@@ -86,36 +97,59 @@ function updateLiveStream(state) {
   }
 }
 
-socket.on("state", (state) => {
+function updatePortal(state) {
   if (!state || !state.current || !state.next) return;
 
   const currentImage = getImageUrl(state.current);
   const nextImage = getImageUrl(state.next);
 
-  if (currentImage) {
+  if (currentImage && $("currentPhoto")) {
     $("currentPhoto").src = currentImage;
   }
 
-  $("currentPhoto").alt = state.current.name || "Current sports event";
-  $("currentName").textContent = state.current.name || "";
+  if ($("currentPhoto")) {
+    $("currentPhoto").alt =
+      state.current.name || "Current sports event";
+  }
+
+  if ($("currentName")) {
+    $("currentName").textContent = state.current.name || "";
+  }
 
   updateGrade($("currentGrade"), state.current);
 
-  if (nextImage) {
+  if (nextImage && $("nextPhoto")) {
     $("nextPhoto").src = nextImage;
   }
 
-  $("nextPhoto").alt = state.next.name || "Next event";
-  $("nextName").textContent = state.next.name || "";
+  if ($("nextPhoto")) {
+    $("nextPhoto").alt = state.next.name || "Next event";
+  }
+
+  if ($("nextName")) {
+    $("nextName").textContent = state.next.name || "";
+  }
 
   updateGrade($("nextGrade"), state.next);
 
-  $("countdown").textContent = formatTime(state.remaining);
-  $("nextCountdown").textContent = formatTime(state.remaining);
+  if ($("countdown")) {
+    $("countdown").textContent = formatTime(state.remaining);
+  }
+
+  if ($("nextCountdown")) {
+    $("nextCountdown").textContent = formatTime(state.remaining);
+  }
 
   updateLiveStream(state);
 
-  document.body.dataset.eventRunning = state.running ? "true" : "false";
+  document.body.dataset.eventRunning =
+    state.running ? "true" : "false";
+}
+
+socket.on("state", (state) => {
+  console.log("UDAANOVA state received:", state);
+
+  updatePortal(state);
 });
 
 socket.on("connect", () => {

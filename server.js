@@ -1,7 +1,9 @@
+
 require("dotenv").config();
 const express = require("express");
 const http = require("http");
 const crypto = require("crypto");
+const path = require("path");
 const multer = require("multer");
 const { Server } = require("socket.io");
 const { createClient } = require("@supabase/supabase-js");
@@ -9,9 +11,19 @@ const cloudinary = require("cloudinary").v2;
 
 const app = express();
 const server = http.createServer(app);
-
 const PORT = process.env.PORT || 3000;
-const ALLOWED_ORIGIN = "https://dpsndgl.github.io";
+
+const ALLOWED_ORIGINS = new Set([
+  "https://dpsndgl.github.io",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+  "http://localhost:5500",
+  "http://127.0.0.1:5500"
+]);
+
+function isAllowedOrigin(origin) {
+  return !origin || ALLOWED_ORIGINS.has(origin);
+}
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 const TOKEN_SECRET = process.env.TOKEN_SECRET;
@@ -30,11 +42,33 @@ cloudinary.config({
 
 app.use(express.json({ limit: "2mb" }));
 
+// Serve existing project files from their current folders.
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "index.html"));
+});
+
+app.get("/index.html", (req, res) => {
+  res.sendFile(path.join(__dirname, "index.html"));
+});
+
+app.get("/admin.html", (req, res) => {
+  res.sendFile(path.join(__dirname, "admin.html"));
+});
+
+app.get("/admin.js", (req, res) => {
+  res.sendFile(path.join(__dirname, "admin.js"));
+});
+
+app.use("/js", express.static(path.join(__dirname, "js")));
+app.use("/css", express.static(path.join(__dirname, "css")));
+app.use("/images", express.static(path.join(__dirname, "images")));
+
+// CORS
 app.use((req, res, next) => {
   const origin = req.headers.origin;
 
-  if (origin === ALLOWED_ORIGIN) {
-    res.setHeader("Access-Control-Allow-Origin", ALLOWED_ORIGIN);
+  if (isAllowedOrigin(origin) && origin) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
     res.setHeader(
       "Access-Control-Allow-Methods",
@@ -46,13 +80,21 @@ app.use((req, res, next) => {
     );
   }
 
-  if (req.method === "OPTIONS") return res.sendStatus(204);
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(204);
+  }
+
   next();
 });
 
 const io = new Server(server, {
   cors: {
-    origin: ALLOWED_ORIGIN,
+    origin: (origin, callback) => {
+      if (isAllowedOrigin(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error("Origin not allowed by CORS."));
+    },
     methods: ["GET", "POST"]
   }
 });

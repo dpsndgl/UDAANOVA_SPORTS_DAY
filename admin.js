@@ -1,5 +1,5 @@
 
-const RENDER_URL = "https://udaanova-sports-day.onrender.com";
+const RENDER_URL = window.location.origin;
 const $ = (id) => document.getElementById(id);
 
 let socket = null;
@@ -368,9 +368,7 @@ function connectAdmin() {
       $("secondsInput").value = seconds;
     }
 
-    if (state.settings?.youtube_live_url !== undefined) {
-      $("youtubeLiveUrl").value = state.settings.youtube_live_url || "";
-    }
+    
 
     renderEvents(state);
   });
