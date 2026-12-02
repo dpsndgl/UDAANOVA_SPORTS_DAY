@@ -1,6 +1,7 @@
 
-const SERVER_URL = "https://udaanova-sports-day.onrender.com";
-const socket = io(SERVER_URL);
+const SERVER_URL = ["localhost", "127.0.0.1"].includes(window.location.hostname)
+  ? window.location.origin
+  : "https://udaanova-sports-day.onrender.com";
 const $ = (id) => document.getElementById(id);
 
 function formatTime(totalSeconds) {
