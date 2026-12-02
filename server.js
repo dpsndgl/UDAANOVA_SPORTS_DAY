@@ -1,4 +1,4 @@
-
+require("dotenv").config();
 const express = require("express");
 const http = require("http");
 const crypto = require("crypto");
@@ -12,12 +12,14 @@ const server = http.createServer(app);
 
 const PORT = process.env.PORT || 3000;
 const ALLOWED_ORIGIN = "https://dpsndgl.github.io";
+
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 const TOKEN_SECRET = process.env.TOKEN_SECRET;
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
-  process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
+  process.env.SUPABASE_SECRET_KEY ||
+  process.env.SUPABASE_SERVICE_ROLE_KEY
 );
 
 cloudinary.config({
@@ -55,6 +57,8 @@ const io = new Server(server, {
   }
 });
 
+/* AUTHENTICATION */
+
 function safeEqual(a, b) {
   if (typeof a !== "string" || typeof b !== "string") return false;
 
@@ -67,7 +71,10 @@ function safeEqual(a, b) {
 
 function createToken() {
   const expires = Date.now() + 12 * 60 * 60 * 1000;
-  const payload = Buffer.from(JSON.stringify({ expires })).toString("base64url");
+
+  const payload = Buffer.from(
+    JSON.stringify({ expires })
+  ).toString("base64url");
 
   const signature = crypto
     .createHmac("sha256", TOKEN_SECRET)
@@ -96,6 +103,7 @@ function verifyToken(token) {
     const data = JSON.parse(
       Buffer.from(payload, "base64url").toString()
     );
+
     return Number(data.expires) > Date.now();
   } catch {
     return false;
@@ -115,6 +123,8 @@ function requireAdmin(req, res, next) {
   next();
 }
 
+/* IMAGE UPLOAD */
+
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 8 * 1024 * 1024 },
@@ -122,9 +132,12 @@ const upload = multer({
     if (!file.mimetype.startsWith("image/")) {
       return callback(new Error("Please upload an image file."));
     }
+
     callback(null, true);
   }
 });
+
+/* APPLICATION STATE */
 
 let events = [];
 let currentIndex = 0;
@@ -132,17 +145,24 @@ let remaining = 300;
 let running = false;
 let lastTick = Date.now();
 
-function formatEvent(row, index) {
+let settings = {
+  youtube_live_url: ""
+};
+
+function formatEvent(row, index = 0) {
   return {
     id: row.id,
     name: row.name,
-    grade: row.grade || "Grade TBC",
+    grade: row.grade || "",
+    show_grade: row.show_grade !== false,
     image: row.image_url || "",
     image_url: row.image_url || "",
     durationSeconds: Number(row.duration_seconds) || 300,
     index
   };
 }
+
+/* LOAD EVENTS */
 
 async function loadEvents() {
   const { data, error } = await supabase
@@ -157,6 +177,7 @@ async function loadEvents() {
       {
         name: "POM POM DANCE",
         grade: "Grades 5 & 6",
+        show_grade: true,
         image_url: "images/pom-pom-dance.png",
         duration_seconds: 300,
         sort_order: 0
@@ -164,34 +185,39 @@ async function loadEvents() {
       {
         name: "DUMBBELLS DRILL",
         grade: "Grade 7",
+        show_grade: true,
         image_url: "images/dumbbells-drill.png",
         duration_seconds: 300,
         sort_order: 1
       },
       {
         name: "RELAY RACE",
-        grade: "Grade TBC",
+        grade: "",
+        show_grade: false,
         image_url: "images/relay-race.png",
         duration_seconds: 300,
         sort_order: 2
       },
       {
         name: "RUNNING RACE",
-        grade: "Grade TBC",
+        grade: "",
+        show_grade: false,
         image_url: "images/running-race.png",
         duration_seconds: 300,
         sort_order: 3
       },
       {
         name: "SPORTS DRILL",
-        grade: "Grade TBC",
+        grade: "",
+        show_grade: false,
         image_url: "images/sports-drill.png",
         duration_seconds: 300,
         sort_order: 4
       },
       {
         name: "YOGA",
-        grade: "Grade TBC",
+        grade: "",
+        show_grade: false,
         image_url: "images/yoga.png",
         duration_seconds: 300,
         sort_order: 5
@@ -205,6 +231,7 @@ async function loadEvents() {
       .order("sort_order", { ascending: true });
 
     if (insertError) throw insertError;
+
     events = inserted.map(formatEvent);
   } else {
     events = data.map(formatEvent);
@@ -215,11 +242,28 @@ async function loadEvents() {
   }
 
   currentIndex = Math.min(currentIndex, events.length - 1);
+
   remaining = Math.min(
     remaining || events[currentIndex].durationSeconds,
     3600
   );
 }
+
+/* LOAD YOUTUBE SETTINGS */
+
+async function loadSettings() {
+  const { data, error } = await supabase
+    .from("site_settings")
+    .select("setting_key, setting_value")
+    .eq("setting_key", "youtube_live_url")
+    .maybeSingle();
+
+  if (error) throw error;
+
+  settings.youtube_live_url = data?.setting_value || "";
+}
+
+/* BROADCAST STATE */
 
 function currentState() {
   if (!events.length) {
@@ -229,7 +273,8 @@ function currentState() {
       next: null,
       remaining: 0,
       running: false,
-      events: []
+      events: [],
+      settings
     };
   }
 
@@ -242,7 +287,8 @@ function currentState() {
     events: events.map((event, index) => ({
       ...event,
       index
-    }))
+    })),
+    settings
   };
 }
 
@@ -257,12 +303,17 @@ function selectEvent(index, autoStart = false) {
   remaining = events[currentIndex].durationSeconds;
   running = autoStart;
   lastTick = Date.now();
+
   broadcast();
 }
+
+/* HEALTH */
 
 app.get("/health", (req, res) => {
   res.json({ status: "UDAANOVA server is running" });
 });
+
+/* LOGIN */
 
 app.post("/api/login", (req, res) => {
   if (!ADMIN_PASSWORD || !TOKEN_SECRET) {
@@ -279,30 +330,51 @@ app.post("/api/login", (req, res) => {
     });
   }
 
-  res.json({ success: true, token: createToken() });
+  res.json({
+    success: true,
+    token: createToken()
+  });
 });
 
-// GET all events
+/* GET EVENTS */
+
 app.get("/api/admin/events", requireAdmin, (req, res) => {
-  res.json({ success: true, events });
+  res.json({
+    success: true,
+    events
+  });
 });
 
-// ADD event
+/* ADD EVENT */
+
 app.post("/api/admin/events", requireAdmin, async (req, res) => {
   try {
-    const { name, grade, image_url, durationSeconds } = req.body;
+    const {
+      name,
+      grade,
+      show_grade,
+      image_url,
+      durationSeconds
+    } = req.body;
 
     if (!name || !name.trim()) {
-      return res.status(400).json({ success: false, message: "Event name is required." });
+      return res.status(400).json({
+        success: false,
+        message: "Event name is required."
+      });
     }
 
     const { data, error } = await supabase
       .from("events")
       .insert({
         name: name.trim(),
-        grade: grade || "Grade TBC",
+        grade: grade || "",
+        show_grade: show_grade !== false,
         image_url: image_url || "",
-        duration_seconds: Math.max(10, Math.min(3600, Number(durationSeconds) || 300)),
+        duration_seconds: Math.max(
+          10,
+          Math.min(3600, Number(durationSeconds) || 300)
+        ),
         sort_order: events.length
       })
       .select("*")
@@ -311,23 +383,39 @@ app.post("/api/admin/events", requireAdmin, async (req, res) => {
     if (error) throw error;
 
     events.push(formatEvent(data, events.length));
+
     broadcast();
 
-    res.json({ success: true, event: events[events.length - 1] });
+    res.json({
+      success: true,
+      event: events[events.length - 1]
+    });
+
   } catch (error) {
     console.error("Add event error:", error);
-    res.status(500).json({ success: false, message: "Could not add event." });
+
+    res.status(500).json({
+      success: false,
+      message: "Could not add event."
+    });
   }
 });
 
-// EDIT event
+/* EDIT EVENT */
+
 app.patch("/api/admin/events/:id", requireAdmin, async (req, res) => {
   try {
     const id = Number(req.params.id);
-    const existing = events.find(event => Number(event.id) === id);
+
+    const existing = events.find(
+      event => Number(event.id) === id
+    );
 
     if (!existing) {
-      return res.status(404).json({ success: false, message: "Event not found." });
+      return res.status(404).json({
+        success: false,
+        message: "Event not found."
+      });
     }
 
     const updates = {};
@@ -335,8 +423,19 @@ app.patch("/api/admin/events/:id", requireAdmin, async (req, res) => {
     if (typeof req.body.name === "string" && req.body.name.trim()) {
       updates.name = req.body.name.trim();
     }
-    if (typeof req.body.grade === "string") updates.grade = req.body.grade;
-    if (typeof req.body.image_url === "string") updates.image_url = req.body.image_url;
+
+    if (typeof req.body.grade === "string") {
+      updates.grade = req.body.grade;
+    }
+
+    if (typeof req.body.show_grade === "boolean") {
+      updates.show_grade = req.body.show_grade;
+    }
+
+    if (typeof req.body.image_url === "string") {
+      updates.image_url = req.body.image_url;
+    }
+
     if (req.body.durationSeconds !== undefined) {
       updates.duration_seconds = Math.max(
         10,
@@ -353,7 +452,10 @@ app.patch("/api/admin/events/:id", requireAdmin, async (req, res) => {
 
     if (error) throw error;
 
-    const index = events.findIndex(event => Number(event.id) === id);
+    const index = events.findIndex(
+      event => Number(event.id) === id
+    );
+
     events[index] = formatEvent(data, index);
 
     if (index === currentIndex) {
@@ -362,77 +464,117 @@ app.patch("/api/admin/events/:id", requireAdmin, async (req, res) => {
     }
 
     broadcast();
-    res.json({ success: true, event: events[index] });
+
+    res.json({
+      success: true,
+      event: events[index]
+    });
+
   } catch (error) {
     console.error("Edit event error:", error);
-    res.status(500).json({ success: false, message: "Could not update event." });
+
+    res.status(500).json({
+      success: false,
+      message: "Could not update event."
+    });
   }
 });
 
-// DELETE event
+/* DELETE EVENT */
+
 app.delete("/api/admin/events/:id", requireAdmin, async (req, res) => {
   try {
     const id = Number(req.params.id);
-    const index = events.findIndex(event => Number(event.id) === id);
+
+    const index = events.findIndex(
+      event => Number(event.id) === id
+    );
 
     if (index === -1) {
-      return res.status(404).json({ success: false, message: "Event not found." });
+      return res.status(404).json({
+        success: false,
+        message: "Event not found."
+      });
     }
 
     if (events.length <= 1) {
-      return res.status(400).json({ success: false, message: "At least one event must remain." });
+      return res.status(400).json({
+        success: false,
+        message: "At least one event must remain."
+      });
     }
 
-    const { error } = await supabase.from("events").delete().eq("id", id);
+    const oldCurrentId = events[currentIndex].id;
+
+    const { error } = await supabase
+      .from("events")
+      .delete()
+      .eq("id", id);
+
     if (error) throw error;
 
     events.splice(index, 1);
-
-    // Renumber sort_order safely using temporary negative values
-    for (let i = 0; i < events.length; i++) {
-      const { error: tempError } = await supabase
-        .from("events")
-        .update({ sort_order: -(i + 1) })
-        .eq("id", events[i].id);
-      if (tempError) throw tempError;
-    }
 
     for (let i = 0; i < events.length; i++) {
       const { error: orderError } = await supabase
         .from("events")
         .update({ sort_order: i })
         .eq("id", events[i].id);
+
       if (orderError) throw orderError;
     }
 
-    if (index < currentIndex) currentIndex--;
-    if (index === currentIndex) {
-      currentIndex = Math.min(currentIndex, events.length - 1);
+    currentIndex = events.findIndex(
+      event => Number(event.id) === Number(oldCurrentId)
+    );
+
+    if (currentIndex < 0) {
+      currentIndex = Math.min(index, events.length - 1);
       remaining = events[currentIndex].durationSeconds;
       running = false;
     }
 
     broadcast();
+
     res.json({ success: true });
+
   } catch (error) {
     console.error("Delete event error:", error);
-    res.status(500).json({ success: false, message: "Could not delete event." });
+
+    res.status(500).json({
+      success: false,
+      message: "Could not delete event."
+    });
   }
 });
 
-// REORDER events: send { ids: [eventId1, eventId2, ...] }
+/* REORDER EVENTS */
+
 app.post("/api/admin/events/reorder", requireAdmin, async (req, res) => {
   try {
     const ids = req.body.ids;
 
     if (!Array.isArray(ids) || ids.length !== events.length) {
-      return res.status(400).json({ success: false, message: "Invalid event order." });
+      return res.status(400).json({
+        success: false,
+        message: "Invalid event order."
+      });
     }
 
-    const reordered = ids.map(id => events.find(event => Number(event.id) === Number(id)));
+    const currentId = events[currentIndex]?.id;
 
-    if (reordered.some(event => !event) || new Set(ids.map(Number)).size !== events.length) {
-      return res.status(400).json({ success: false, message: "Invalid event IDs." });
+    const reordered = ids.map(id =>
+      events.find(event => Number(event.id) === Number(id))
+    );
+
+    if (
+      reordered.some(event => !event) ||
+      new Set(ids.map(Number)).size !== events.length
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid event IDs."
+      });
     }
 
     for (let i = 0; i < reordered.length; i++) {
@@ -440,6 +582,7 @@ app.post("/api/admin/events/reorder", requireAdmin, async (req, res) => {
         .from("events")
         .update({ sort_order: -(i + 1) })
         .eq("id", reordered[i].id);
+
       if (error) throw error;
     }
 
@@ -448,22 +591,94 @@ app.post("/api/admin/events/reorder", requireAdmin, async (req, res) => {
         .from("events")
         .update({ sort_order: i })
         .eq("id", reordered[i].id);
+
       if (error) throw error;
     }
 
     events = reordered.map(formatEvent);
-    currentIndex = events.findIndex(event => Number(event.id) === Number(reordered[currentIndex]?.id));
+
+    currentIndex = events.findIndex(
+      event => Number(event.id) === Number(currentId)
+    );
+
     if (currentIndex < 0) currentIndex = 0;
 
     broadcast();
-    res.json({ success: true, events });
+
+    res.json({
+      success: true,
+      events
+    });
+
   } catch (error) {
     console.error("Reorder error:", error);
-    res.status(500).json({ success: false, message: "Could not reorder events." });
+
+    res.status(500).json({
+      success: false,
+      message: "Could not reorder events."
+    });
   }
 });
 
-// UPLOAD event image to Cloudinary
+/* GET YOUTUBE SETTINGS */
+
+app.get("/api/admin/settings", requireAdmin, (req, res) => {
+  res.json({
+    success: true,
+    settings
+  });
+});
+
+/* SAVE YOUTUBE SETTINGS */
+
+app.patch("/api/admin/settings", requireAdmin, async (req, res) => {
+  try {
+    const url = String(
+      req.body.youtube_live_url || ""
+    ).trim();
+
+    if (
+      url &&
+      !/^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(url)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid YouTube URL."
+      });
+    }
+
+    const { error } = await supabase
+      .from("site_settings")
+      .upsert({
+        setting_key: "youtube_live_url",
+        setting_value: url
+      }, {
+        onConflict: "setting_key"
+      });
+
+    if (error) throw error;
+
+    settings.youtube_live_url = url;
+
+    broadcast();
+
+    res.json({
+      success: true,
+      settings
+    });
+
+  } catch (error) {
+    console.error("Save settings error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Could not save YouTube Live settings."
+    });
+  }
+});
+
+/* CLOUDINARY IMAGE UPLOAD */
+
 app.post(
   "/api/admin/upload",
   requireAdmin,
@@ -471,7 +686,18 @@ app.post(
   async (req, res) => {
     try {
       if (!req.file) {
-        return res.status(400).json({ success: false, message: "Choose an image first." });
+        return res.status(400).json({
+          success: false,
+          message: "Choose an image first."
+        });
+      }
+
+      if (
+        !process.env.CLOUDINARY_CLOUD_NAME ||
+        !process.env.CLOUDINARY_API_KEY ||
+        !process.env.CLOUDINARY_API_SECRET
+      ) {
+        throw new Error("Cloudinary is not configured.");
       }
 
       const imageUrl = await new Promise((resolve, reject) => {
@@ -489,15 +715,24 @@ app.post(
         stream.end(req.file.buffer);
       });
 
-      res.json({ success: true, image_url: imageUrl });
+      res.json({
+        success: true,
+        image_url: imageUrl
+      });
+
     } catch (error) {
       console.error("Image upload error:", error);
-      res.status(500).json({ success: false, message: "Image upload failed." });
+
+      res.status(500).json({
+        success: false,
+        message: "Image upload failed."
+      });
     }
   }
 );
 
-// Socket.IO connections and remote controls
+/* SOCKET.IO */
+
 io.on("connection", socket => {
   socket.emit("state", currentState());
 
@@ -506,6 +741,8 @@ io.on("connection", socket => {
       socket.emit("admin:error", "Admin login required.");
       return;
     }
+
+    if (!payload || typeof payload.action !== "string") return;
 
     switch (payload.action) {
       case "start":
@@ -547,16 +784,23 @@ io.on("connection", socket => {
         return;
 
       case "set-duration": {
-        const seconds = Math.max(10, Math.min(3600, Number(payload.seconds) || 300));
+        const seconds = Math.max(
+          10,
+          Math.min(3600, Number(payload.seconds) || 300)
+        );
+
         const event = events[currentIndex];
 
         event.durationSeconds = seconds;
 
-        supabase.from("events")
+        supabase
+          .from("events")
           .update({ duration_seconds: seconds })
           .eq("id", event.id)
           .then(({ error }) => {
-            if (error) console.error("Saving duration failed:", error);
+            if (error) {
+              console.error("Saving duration failed:", error);
+            }
           });
 
         remaining = seconds;
@@ -573,7 +817,8 @@ io.on("connection", socket => {
   });
 });
 
-// Timer updates
+/* TIMER */
+
 setInterval(() => {
   const now = Date.now();
 
@@ -596,22 +841,27 @@ setInterval(() => {
   broadcast();
 }, 1000);
 
-// Start only after loading saved events
+/* START SERVER */
+
 async function startServer() {
   try {
     if (
       !process.env.SUPABASE_URL ||
-      !(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)
+      !(process.env.SUPABASE_SECRET_KEY ||
+        process.env.SUPABASE_SERVICE_ROLE_KEY)
     ) {
       throw new Error("Supabase environment variables are missing.");
     }
 
     await loadEvents();
+    await loadSettings();
 
     server.listen(PORT, "0.0.0.0", () => {
       console.log(`UDAANOVA server running on port ${PORT}`);
       console.log(`Loaded ${events.length} events from Supabase.`);
+      console.log("YouTube settings loaded.");
     });
+
   } catch (error) {
     console.error("UDAANOVA startup failed:", error.message);
     process.exit(1);

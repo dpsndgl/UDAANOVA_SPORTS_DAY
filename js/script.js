@@ -20,6 +20,72 @@ function getImageUrl(event) {
   return image.startsWith("http") ? image : `images/${image}`;
 }
 
+function updateGrade(element, event) {
+  const showGrade = event.show_grade !== false;
+  const grade = event.grade || "";
+
+  element.textContent = grade;
+  element.hidden = !showGrade || !grade;
+}
+
+function getYouTubeEmbedUrl(url) {
+  if (!url) return "";
+
+  try {
+    const parsed = new URL(url);
+    let videoId = "";
+
+    if (parsed.hostname.includes("youtu.be")) {
+      videoId = parsed.pathname.split("/").filter(Boolean)[0];
+    } else if (parsed.hostname.includes("youtube.com")) {
+      videoId = parsed.searchParams.get("v") || "";
+
+      if (!videoId && parsed.pathname.startsWith("/live/")) {
+        videoId = parsed.pathname.split("/")[2];
+      }
+
+      if (!videoId && parsed.pathname.startsWith("/embed/")) {
+        videoId = parsed.pathname.split("/")[2];
+      }
+    }
+
+    if (!videoId || !/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
+      return "";
+    }
+
+    return `https://www.youtube.com/embed/${videoId}`;
+  } catch {
+    return "";
+  }
+}
+
+function updateLiveStream(state) {
+  const settings = state.settings || {};
+  const liveUrl =
+    state.youtubeLiveUrl ||
+    state.youtube_live_url ||
+    settings.youtube_live_url ||
+    "";
+
+  const embedUrl = getYouTubeEmbedUrl(liveUrl);
+  const section = $("liveSection");
+  const frame = $("liveFrame");
+
+  if (!section || !frame) return;
+
+  if (!embedUrl) {
+    section.hidden = true;
+    frame.src = "";
+    return;
+  }
+
+  section.hidden = false;
+
+  if (frame.src !== embedUrl) {
+    frame.src = embedUrl;
+  }
+}
+
 socket.on("state", (state) => {
   if (!state || !state.current || !state.next) return;
 
@@ -30,20 +96,24 @@ socket.on("state", (state) => {
     $("currentPhoto").src = currentImage;
   }
 
-  $("currentPhoto").alt = state.current.name;
-  $("currentName").textContent = state.current.name;
-  $("currentGrade").textContent = state.current.grade || "";
+  $("currentPhoto").alt = state.current.name || "Current sports event";
+  $("currentName").textContent = state.current.name || "";
+
+  updateGrade($("currentGrade"), state.current);
 
   if (nextImage) {
     $("nextPhoto").src = nextImage;
   }
 
-  $("nextPhoto").alt = state.next.name;
-  $("nextName").textContent = state.next.name;
-  $("nextGrade").textContent = state.next.grade || "";
+  $("nextPhoto").alt = state.next.name || "Next event";
+  $("nextName").textContent = state.next.name || "";
+
+  updateGrade($("nextGrade"), state.next);
 
   $("countdown").textContent = formatTime(state.remaining);
   $("nextCountdown").textContent = formatTime(state.remaining);
+
+  updateLiveStream(state);
 
   document.body.dataset.eventRunning = state.running ? "true" : "false";
 });

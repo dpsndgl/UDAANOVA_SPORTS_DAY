@@ -72,13 +72,20 @@ function send(action, extra = {}) {
 
 function resetEventForm() {
   $("eventForm").reset();
+
   $("editEventId").value = "";
   $("eventMinutes").value = 5;
   $("eventSeconds").value = 0;
+  $("showGrade").checked = true;
+
   $("saveEventButton").textContent = "ADD EVENT";
+
   selectedImageUrl = "";
+
   $("imagePreview").src = "";
   $("imagePreview").hidden = true;
+  $("eventImage").value = "";
+
   message("");
 }
 
@@ -102,15 +109,16 @@ function editEvent(event) {
   $("editEventId").value = event.id;
   $("eventName").value = event.name;
   $("eventGrade").value = event.grade || "";
+
+  $("showGrade").checked = event.show_grade !== false;
+
   $("eventMinutes").value = Math.floor(event.durationSeconds / 60);
   $("eventSeconds").value = event.durationSeconds % 60;
 
   selectedImageUrl = event.image_url || event.image || "";
 
   if (selectedImageUrl) {
-    $("imagePreview").src = selectedImageUrl.startsWith("http")
-      ? selectedImageUrl
-      : selectedImageUrl;
+    $("imagePreview").src = selectedImageUrl;
     $("imagePreview").hidden = false;
   } else {
     $("imagePreview").hidden = true;
@@ -118,6 +126,7 @@ function editEvent(event) {
 
   $("eventImage").value = "";
   $("saveEventButton").textContent = "SAVE CHANGES";
+
   message(`Editing: ${event.name}`);
 
   $("eventName").scrollIntoView({
@@ -137,6 +146,7 @@ function renderEvents(state) {
 
   state.events.forEach((event) => {
     const row = document.createElement("div");
+
     row.className = "event-choice" +
       (event.index === state.currentIndex ? " active" : "");
 
@@ -146,7 +156,10 @@ function renderEvents(state) {
     name.textContent = `${event.index + 1}. ${event.name}`;
 
     const grade = document.createElement("small");
-    grade.textContent = event.grade || "Grade TBC";
+
+    grade.textContent = event.show_grade === false
+      ? "Grade hidden"
+      : (event.grade || "Grade not entered");
 
     details.append(name, document.createElement("br"), grade);
 
@@ -155,10 +168,14 @@ function renderEvents(state) {
 
     const makeButton = (label, action, className = "") => {
       const button = document.createElement("button");
+
       button.type = "button";
       button.textContent = label;
+
       if (className) button.className = className;
+
       button.addEventListener("click", action);
+
       return button;
     };
 
@@ -178,10 +195,14 @@ function renderEvents(state) {
 async function refreshEvents() {
   try {
     const result = await api("/api/admin/events");
+
     const state = latestState || {};
+
     state.events = result.events || [];
     state.currentIndex = latestState?.currentIndex ?? 0;
+
     latestState = state;
+
     renderEvents(state);
   } catch (error) {
     message(error.message, true);
@@ -209,6 +230,7 @@ async function moveEvent(index, direction) {
 
     message("Event order updated.");
     await refreshEvents();
+
   } catch (error) {
     message(error.message, true);
   }
@@ -223,18 +245,23 @@ async function deleteEvent(event) {
     });
 
     resetEventForm();
+
     message("Event deleted successfully.");
+
     await refreshEvents();
+
   } catch (error) {
     message(error.message, true);
   }
 }
 
-// LOGIN
+/* LOGIN */
+
 $("loginForm").addEventListener("submit", async (event) => {
   event.preventDefault();
 
   const button = $("loginButton");
+
   button.disabled = true;
   button.textContent = "PLEASE WAIT...";
 
@@ -255,17 +282,22 @@ $("loginForm").addEventListener("submit", async (event) => {
     }
 
     $("passwordInput").value = "";
+
     adminToken = result.token;
+
     connectAdmin();
+
   } catch {
     showLogin("Unable to reach the server.");
+
   } finally {
     button.disabled = false;
     button.textContent = "LOGIN";
   }
 });
 
-// SOCKET CONNECTION
+/* SOCKET CONNECTION */
+
 function connectAdmin() {
   if (typeof io !== "function") {
     showLogin("Connection library did not load.");
@@ -283,6 +315,7 @@ function connectAdmin() {
     setConnectionStatus("CONNECTED", true);
     showControls();
     refreshEvents();
+    loadLiveSettings();
   });
 
   socket.on("connect_error", () => {
@@ -295,6 +328,7 @@ function connectAdmin() {
 
   socket.on("admin:error", (text) => {
     showLogin(text || "Admin session expired.");
+
     socket.disconnect();
     socket = null;
     adminToken = "";
@@ -306,7 +340,11 @@ function connectAdmin() {
     latestState = state;
 
     $("currentName").textContent = state.current.name;
-    $("currentGrade").textContent = state.current.grade;
+
+    $("currentGrade").textContent = state.current.grade || "";
+    $("currentGrade").hidden =
+      state.current.show_grade === false || !state.current.grade;
+
     $("adminTimer").textContent = formatTime(state.remaining);
 
     $("statusText").textContent =
@@ -321,18 +359,25 @@ function connectAdmin() {
     if (awaitingDurationUpdate) {
       $("minutesInput").value = minutes;
       $("secondsInput").value = seconds;
+
       durationInputsDirty = false;
       awaitingDurationUpdate = false;
+
     } else if (!durationInputsDirty) {
       $("minutesInput").value = minutes;
       $("secondsInput").value = seconds;
+    }
+
+    if (state.settings?.youtube_live_url !== undefined) {
+      $("youtubeLiveUrl").value = state.settings.youtube_live_url || "";
     }
 
     renderEvents(state);
   });
 }
 
-// IMAGE PREVIEW
+/* IMAGE PREVIEW */
+
 $("eventImage").addEventListener("change", () => {
   const file = $("eventImage").files[0];
 
@@ -347,17 +392,30 @@ $("eventImage").addEventListener("change", () => {
   $("imagePreview").hidden = false;
 });
 
-// ADD OR EDIT EVENT
+/* ADD OR EDIT EVENT */
+
 $("eventForm").addEventListener("submit", async (event) => {
   event.preventDefault();
 
   const button = $("saveEventButton");
+
   const id = $("editEventId").value;
   const file = $("eventImage").files[0];
 
-  const minutes = Math.max(0, Number($("eventMinutes").value) || 0);
-  const seconds = Math.max(0, Math.min(59, Number($("eventSeconds").value) || 0));
-  const durationSeconds = Math.max(10, Math.min(3600, minutes * 60 + seconds));
+  const minutes = Math.max(
+    0,
+    Number($("eventMinutes").value) || 0
+  );
+
+  const seconds = Math.max(
+    0,
+    Math.min(59, Number($("eventSeconds").value) || 0)
+  );
+
+  const durationSeconds = Math.max(
+    10,
+    Math.min(3600, minutes * 60 + seconds)
+  );
 
   button.disabled = true;
   button.textContent = "SAVING...";
@@ -372,12 +430,15 @@ $("eventForm").addEventListener("submit", async (event) => {
 
     const payload = {
       name: $("eventName").value.trim(),
-      grade: $("eventGrade").value.trim() || "Grade TBC",
+      grade: $("eventGrade").value.trim(),
+      show_grade: $("showGrade").checked,
       durationSeconds,
       image_url: imageUrl
     };
 
-    if (!payload.name) throw new Error("Enter an event name.");
+    if (!payload.name) {
+      throw new Error("Enter an event name.");
+    }
 
     if (id) {
       await api(`/api/admin/events/${id}`, {
@@ -385,32 +446,41 @@ $("eventForm").addEventListener("submit", async (event) => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
+
       message("Event updated successfully.");
+
     } else {
       await api("/api/admin/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
+
       message("New event added successfully.");
     }
 
     resetEventForm();
+
     await refreshEvents();
+
   } catch (error) {
     message(error.message, true);
+
   } finally {
     button.disabled = false;
+
     button.textContent = $("editEventId").value
       ? "SAVE CHANGES"
       : "ADD EVENT";
   }
 });
 
-// CLEAR FORM
+/* CLEAR FORM */
+
 $("cancelEditButton").addEventListener("click", resetEventForm);
 
-// TIMER INPUTS
+/* TIMER INPUTS */
+
 $("minutesInput").addEventListener("input", () => {
   durationInputsDirty = true;
 });
@@ -419,17 +489,26 @@ $("secondsInput").addEventListener("input", () => {
   durationInputsDirty = true;
 });
 
-// TIMER BUTTONS
+/* TIMER BUTTONS */
+
 document.querySelectorAll("[data-action]").forEach((button) => {
   button.addEventListener("click", () => {
     send(button.dataset.action);
   });
 });
 
-// SET DURATION
+/* SET DURATION */
+
 $("setDuration").addEventListener("click", () => {
-  const minutes = Math.max(0, Math.min(60, Number($("minutesInput").value) || 0));
-  const seconds = Math.max(0, Math.min(59, Number($("secondsInput").value) || 0));
+  const minutes = Math.max(
+    0,
+    Math.min(60, Number($("minutesInput").value) || 0)
+  );
+
+  const seconds = Math.max(
+    0,
+    Math.min(59, Number($("secondsInput").value) || 0)
+  );
 
   awaitingDurationUpdate = true;
 
@@ -438,13 +517,67 @@ $("setDuration").addEventListener("click", () => {
   });
 });
 
-// LOG OUT
+/* YOUTUBE LIVE SETTINGS */
+
+async function loadLiveSettings() {
+  try {
+    const result = await api("/api/admin/settings");
+
+    $("youtubeLiveUrl").value =
+      result.settings?.youtube_live_url || "";
+
+  } catch (error) {
+    $("liveMessage").textContent =
+      "Could not load YouTube settings: " + error.message;
+  }
+}
+
+$("saveLiveButton").addEventListener("click", async () => {
+  const button = $("saveLiveButton");
+  const url = $("youtubeLiveUrl").value.trim();
+
+  if (url && !/^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(url)) {
+    $("liveMessage").textContent = "Enter a valid YouTube URL.";
+    $("liveMessage").style.color = "#b42318";
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "SAVING...";
+
+  try {
+    await api("/api/admin/settings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        youtube_live_url: url
+      })
+    });
+
+    $("liveMessage").textContent =
+      "YouTube Live link saved successfully.";
+
+    $("liveMessage").style.color = "#137333";
+
+  } catch (error) {
+    $("liveMessage").textContent = error.message;
+    $("liveMessage").style.color = "#b42318";
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "SAVE LIVE LINK";
+  }
+});
+
+/* LOG OUT */
+
 $("logoutButton").addEventListener("click", () => {
   if (socket) socket.disconnect();
 
   socket = null;
   adminToken = "";
   latestState = null;
+
   setConnectionStatus("OFFLINE");
   showLogin();
 });

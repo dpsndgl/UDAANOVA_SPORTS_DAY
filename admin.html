@@ -7,70 +7,182 @@
   <meta name="theme-color" content="#061943" />
   <title>UDAANOVA Admin Dashboard</title>
   <link rel="stylesheet" href="css/admin.css" />
+
   <style>
     [hidden] { display: none !important; }
+
     .login-card,.settings-card,.live-card,.manage-card {
-      background:#fff;color:#061943;padding:18px;border-radius:14px;margin:16px 0;
+      background:#fff;
+      color:#061943;
+      padding:18px;
+      border-radius:14px;
+      margin:16px 0;
     }
+
     .login-card input,.manage-card input,.manage-card select {
-      box-sizing:border-box;width:100%;padding:12px;margin:7px 0;
-      border:1px solid #ccd3df;border-radius:8px;font-size:16px;
+      box-sizing:border-box;
+      width:100%;
+      padding:12px;
+      margin:7px 0;
+      border:1px solid #ccd3df;
+      border-radius:8px;
+      font-size:16px;
     }
+
     .login-card button,.manage-card button {
-      padding:11px 14px;border:0;border-radius:8px;
-      background:#123c83;color:white;font-weight:bold;margin:4px 2px;
+      padding:11px 14px;
+      border:0;
+      border-radius:8px;
+      background:#123c83;
+      color:white;
+      font-weight:bold;
+      margin:4px 2px;
     }
+
     .login-card button {width:100%;padding:14px}
     .manage-card h3 {margin-top:0}
     .manage-card .secondary {background:#53647c}
     .manage-card .danger {background:#b42318}
+
     .manage-card .event-choice {
-      display:flex;justify-content:space-between;align-items:center;
-      gap:8px;padding:10px;border-bottom:1px solid #ddd;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:8px;
+      padding:10px;
+      border-bottom:1px solid #ddd;
     }
+
     .manage-card .event-choice.active {background:#e8f0ff}
-    .event-choice .event-actions {display:flex;flex-wrap:wrap}
+
+    .event-choice .event-actions {
+      display:flex;
+      flex-wrap:wrap;
+    }
+
     .event-choice button {font-size:12px;padding:8px}
     .manage-card label {display:block;font-weight:bold;margin-top:10px}
     .manage-card .hint,.login-message {font-size:13px;color:#53647c}
     .login-message {color:#b42318;min-height:20px}
-    .duration-row {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+    .duration-row {
+      display:flex;
+      gap:8px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+
     .duration-row input {width:75px}
-    #imagePreview {max-width:100%;max-height:150px;display:block;margin:8px 0}
+
+    #imagePreview {
+      max-width:100%;
+      max-height:150px;
+      display:block;
+      margin:8px 0;
+      border-radius:8px;
+    }
+
     #manageMessage {min-height:22px;font-weight:bold}
+
+    .grade-option {
+      display:flex !important;
+      align-items:center;
+      gap:10px;
+      padding:10px;
+      background:#eef4ff;
+      border-radius:8px;
+    }
+
+    .grade-option input {
+      width:auto !important;
+      margin:0 !important;
+    }
+
+    .live-input {
+      margin-top:12px;
+      padding:15px;
+      background:#eef4ff;
+      border-radius:10px;
+    }
+
+    .live-input input {
+      width:100%;
+      padding:12px;
+      margin:8px 0;
+      border:1px solid #ccd3df;
+      border-radius:8px;
+      font-size:16px;
+    }
+
+    .live-input button {
+      width:100%;
+      padding:13px;
+      background:#c62828;
+      color:white;
+      border:0;
+      border-radius:8px;
+      font-weight:bold;
+    }
+
+    .live-status {
+      font-size:13px;
+      font-weight:bold;
+      min-height:20px;
+    }
   </style>
 </head>
+
 <body>
+
 <main class="remote">
+
+  <!-- HEADER -->
   <header class="remote-header">
     <div class="brand-mark">U</div>
+
     <div>
       <h1>UDAANOVA</h1>
       <p>SPORTS DAY 2026 · ADMIN REMOTE</p>
     </div>
+
     <span id="connection" class="connection offline">OFFLINE</span>
   </header>
 
+  <!-- LOGIN -->
   <section id="loginPanel" class="login-card">
     <h2>Admin Login</h2>
     <p>Enter the authorised admin password.</p>
+
     <form id="loginForm">
-      <input id="passwordInput" type="password"
-        placeholder="Enter admin password" autocomplete="current-password" required />
+      <input
+        id="passwordInput"
+        type="password"
+        placeholder="Enter admin password"
+        autocomplete="current-password"
+        required
+      />
+
       <button id="loginButton" type="submit">LOGIN</button>
     </form>
+
     <p id="loginMessage" class="login-message" role="alert"></p>
   </section>
 
+  <!-- ADMIN CONTROLS -->
   <section id="controlPanel" hidden>
+
+    <!-- CURRENT EVENT -->
     <section class="live-card">
       <div class="eyebrow">CURRENT EVENT</div>
+
       <h2 id="currentName">Loading...</h2>
       <p id="currentGrade"></p>
+
       <div id="adminTimer" class="admin-timer">05:00</div>
       <div id="statusText" class="status-text">PAUSED</div>
     </section>
 
+    <!-- TIMER BUTTONS -->
     <section class="button-grid">
       <button class="action start" data-action="start">▶ START</button>
       <button class="action pause" data-action="pause">Ⅱ PAUSE</button>
@@ -78,65 +190,144 @@
       <button class="action reset" data-action="reset">↺ RESET TIMER</button>
     </section>
 
+    <!-- TIMER SETTINGS -->
     <section class="settings-card">
       <h3>SET CURRENT EVENT DURATION</h3>
+
       <div class="duration-row">
         <input id="minutesInput" type="number" min="0" max="60" value="5" aria-label="Minutes" />
         <span>min</span>
+
         <input id="secondsInput" type="number" min="0" max="59" value="0" aria-label="Seconds" />
         <span>sec</span>
+
         <button id="setDuration" class="set-button" type="button">SET</button>
       </div>
+
       <p class="hint">Setting a new duration pauses and resets the timer.</p>
     </section>
 
+    <!-- YOUTUBE LIVE SETTINGS -->
+    <section class="manage-card">
+      <h3>YOUTUBE LIVE STREAM</h3>
+
+      <p class="hint">
+        Paste the YouTube Live link here. It will appear on the parent portal.
+      </p>
+
+      <div class="live-input">
+        <label for="youtubeLiveUrl">YouTube Live URL</label>
+
+        <input
+          id="youtubeLiveUrl"
+          type="url"
+          placeholder="https://www.youtube.com/live/..."
+        />
+
+        <button id="saveLiveButton" type="button">
+          SAVE LIVE LINK
+        </button>
+
+        <p id="liveMessage" class="live-status" role="status"></p>
+      </div>
+    </section>
+
+    <!-- EVENT MANAGEMENT -->
     <section class="manage-card">
       <h3>MANAGE SPORTS DAY EVENTS</h3>
-      <p class="hint">Add a new event or select an existing event to edit it.</p>
+
+      <p class="hint">
+        Add events, edit names, upload images and control grade visibility.
+      </p>
 
       <form id="eventForm">
+
         <input id="editEventId" type="hidden" />
 
         <label for="eventName">Event Name</label>
-        <input id="eventName" type="text" placeholder="Enter event name" required />
+        <input
+          id="eventName"
+          type="text"
+          placeholder="Enter event name"
+          required
+        />
 
         <label for="eventGrade">Grade / Category</label>
-        <input id="eventGrade" type="text" placeholder="Example: Grades 5 & 6" />
+        <input
+          id="eventGrade"
+          type="text"
+          placeholder="Example: Grades 5 & 6"
+        />
+
+        <label class="grade-option">
+          <input id="showGrade" type="checkbox" checked />
+          Show Grade on Parent Portal
+        </label>
+
+        <p class="hint">
+          Untick this option when an event does not need a grade display.
+        </p>
 
         <label>Event Duration</label>
+
         <div class="duration-row">
           <input id="eventMinutes" type="number" min="0" max="60" value="5" />
           <span>min</span>
+
           <input id="eventSeconds" type="number" min="0" max="59" value="0" />
           <span>sec</span>
         </div>
 
         <label for="eventImage">Upload Event Image</label>
-        <input id="eventImage" type="file" accept="image/*" />
-        <img id="imagePreview" hidden alt="Selected event image preview" />
-        <p class="hint">Choose an image from your phone gallery or computer.</p>
 
-        <button id="saveEventButton" type="submit">ADD EVENT</button>
-        <button id="cancelEditButton" class="secondary" type="button">CLEAR FORM</button>
+        <input
+          id="eventImage"
+          type="file"
+          accept="image/*"
+        />
+
+        <img
+          id="imagePreview"
+          hidden
+          alt="Selected event image preview"
+        />
+
+        <p class="hint">
+          Choose an image directly from your phone gallery or computer.
+        </p>
+
+        <button id="saveEventButton" type="submit">
+          ADD EVENT
+        </button>
+
+        <button id="cancelEditButton" class="secondary" type="button">
+          CLEAR FORM
+        </button>
+
       </form>
 
       <p id="manageMessage" role="status"></p>
     </section>
 
+    <!-- EVENT LIST -->
     <section class="manage-card">
-      <h3>EVENT LIST & ORDER</h3>
+      <h3>EVENT LIST &amp; ORDER</h3>
+
       <div id="eventList">
         <p class="hint">Loading events...</p>
       </div>
     </section>
 
     <button id="logoutButton" type="button">LOG OUT</button>
+
   </section>
 
   <footer>UDAANOVA · DPS Nadergul Sports Day 2026</footer>
+
 </main>
 
 <script src="https://udaanova-sports-day.onrender.com/socket.io/socket.io.js"></script>
 <script src="admin.js"></script>
+
 </body>
 </html>
