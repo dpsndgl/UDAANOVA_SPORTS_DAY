@@ -2,8 +2,23 @@
 const SERVER_URL = ["localhost", "127.0.0.1"].includes(window.location.hostname)
   ? window.location.origin
   : "https://udaanova-sports-day.onrender.com";
+
 const $ = (id) => document.getElementById(id);
 
+// SOCKET CONNECTION
+const socket = typeof io === "function"
+  ? io(SERVER_URL, {
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000
+    })
+  : null;
+
+if (!socket) {
+  console.error("Socket.IO library did not load.");
+}
+
+// TIME FORMAT
 function formatTime(totalSeconds) {
   const seconds = Math.max(0, Number(totalSeconds) || 0);
   const hours = Math.floor(seconds / 3600);
@@ -15,6 +30,7 @@ function formatTime(totalSeconds) {
     : `${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
+// IMAGE URL
 function getImageUrl(event) {
   const image = event.image_url || event.image || "";
 
@@ -22,15 +38,12 @@ function getImageUrl(event) {
 
   if (/^https?:\/\//i.test(image)) return image;
 
-  if (image.startsWith("/")) return image;
-
-  if (image.startsWith("images/")) return `/${image}`;
-
-  return `/images/${image}`;
+  return new URL(image, document.baseURI).href;
 }
 
+// GRADE VISIBILITY
 function updateGrade(element, event) {
-  if (!element) return;
+  if (!element || !event) return;
 
   const showGrade = event.show_grade !== false;
   const grade = event.grade || "";
@@ -39,6 +52,7 @@ function updateGrade(element, event) {
   element.hidden = !showGrade || !grade;
 }
 
+// YOUTUBE URL CONVERSION
 function getYouTubeEmbedUrl(url) {
   if (!url) return "";
 
@@ -69,6 +83,7 @@ function getYouTubeEmbedUrl(url) {
   }
 }
 
+// YOUTUBE LIVE DISPLAY
 function updateLiveStream(state) {
   const settings = state.settings || {};
 
@@ -98,19 +113,23 @@ function updateLiveStream(state) {
   }
 }
 
+// UPDATE PARENT PORTAL
 function updatePortal(state) {
-  if (!state || !state.current || !state.next) return;
+  if (!state || !state.current || !state.next) {
+    console.warn("Waiting for event data from server:", state);
+    return;
+  }
 
   const currentImage = getImageUrl(state.current);
   const nextImage = getImageUrl(state.next);
 
-  if (currentImage && $("currentPhoto")) {
-    $("currentPhoto").src = currentImage;
-  }
-
   if ($("currentPhoto")) {
     $("currentPhoto").alt =
       state.current.name || "Current sports event";
+
+    if (currentImage) {
+      $("currentPhoto").src = currentImage;
+    }
   }
 
   if ($("currentName")) {
@@ -119,12 +138,12 @@ function updatePortal(state) {
 
   updateGrade($("currentGrade"), state.current);
 
-  if (nextImage && $("nextPhoto")) {
-    $("nextPhoto").src = nextImage;
-  }
-
   if ($("nextPhoto")) {
     $("nextPhoto").alt = state.next.name || "Next event";
+
+    if (nextImage) {
+      $("nextPhoto").src = nextImage;
+    }
   }
 
   if ($("nextName")) {
@@ -147,20 +166,22 @@ function updatePortal(state) {
     state.running ? "true" : "false";
 }
 
-socket.on("state", (state) => {
-  console.log("UDAANOVA state received:", state);
+// SOCKET EVENTS
+if (socket) {
+  socket.on("connect", () => {
+    console.log("Connected to UDAANOVA server:", SERVER_URL);
+  });
 
-  updatePortal(state);
-});
+  socket.on("state", (state) => {
+    console.log("UDAANOVA state received:", state);
+    updatePortal(state);
+  });
 
-socket.on("connect", () => {
-  console.log("Connected to UDAANOVA server.");
-});
+  socket.on("disconnect", () => {
+    console.warn("Disconnected from UDAANOVA server.");
+  });
 
-socket.on("disconnect", () => {
-  console.warn("Disconnected from UDAANOVA server.");
-});
-
-socket.on("connect_error", (error) => {
-  console.error("UDAANOVA connection error:", error.message);
-});
+  socket.on("connect_error", (error) => {
+    console.error("UDAANOVA connection error:", error.message);
+  });
+}
