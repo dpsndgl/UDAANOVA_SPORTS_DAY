@@ -1,5 +1,5 @@
 
-const SERVER_URL = window.location.origin;
+const SERVER_URL = "https://udaanova-sports-day.onrender.com";
 const socket = io(SERVER_URL);
 const $ = (id) => document.getElementById(id);
 
