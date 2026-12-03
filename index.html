@@ -8,56 +8,61 @@
   <title>UDAANOVA – DPS Nadergul Sports Day 2026</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
+
 <body>
   <main class="dashboard">
 
     <!-- SCHOOL HEADER -->
-    <header class="topbar">
-      <img class="dps-logo"
-           src="images/dps-logo.png"
-           alt="Delhi Public School logo" />
+ <header class="topbar">
+  <img class="dps-logo" src="images/dps-logo.png" alt="Delhi Public School logo" />
 
-      <div class="school-name">
-        <div>Delhi Public School</div>
-        <span>Nadergul</span>
-      </div>
+  <div class="school-brand-group">
+    <div class="school-name">
+      <div>Delhi Public School</div>
+      <span>Nadergul</span>
+    </div>
 
-      <img class="udaanova-logo"
-           src="images/udaanova-logo.webp"
-           alt="UDAANOVA Champion Emblem" />
-    </header>
+    <img class="cambridge-logo" src="images/cambridge-logo.png" alt="Cambridge International" />
+  </div>
+
+  <img class="udaanova-logo" src="images/udaanova-logo.png" alt="UDAANOVA Sports Day logo" />
+</header>
 
     <!-- CURRENT EVENT AND TIMER -->
     <section class="main-row">
 
       <article class="current-card">
-        <img class="current-ribbon"
-             src="images/current-event-panel.png"
-             alt="Current Event" />
+        <img
+          class="current-ribbon"
+          src="images/current-event-panel.png"
+          alt="Current Event"
+        />
 
         <div class="event-content">
           <div class="event-photo-wrap">
-            <img id="currentPhoto"
-                 src="images/pom-pom-dance.png"
-                 alt="Current sports event" />
+            <img
+              id="currentPhoto"
+              alt="Current sports event"
+              hidden
+            />
           </div>
 
           <div class="event-copy">
-            <h1 id="currentName">POM POM DANCE</h1>
-            <div class="grade-pill" id="currentGrade">
-              Grades 5 &amp; 6
-            </div>
+            <h1 id="currentName">Loading live event...</h1>
+            <div class="grade-pill" id="currentGrade" hidden></div>
           </div>
         </div>
       </article>
 
       <aside class="timer-card">
-        <img class="timer-ribbon"
-             src="images/timer-panel.png"
-             alt="Time Remaining" />
+        <img
+          class="timer-ribbon"
+          src="images/timer-panel.png"
+          alt="Time Remaining"
+        />
 
         <div class="timer-display">
-          <div id="countdown" class="digits">05:00</div>
+          <div id="countdown" class="digits">--:--</div>
         </div>
       </aside>
 
@@ -66,29 +71,33 @@
     <!-- UP NEXT -->
     <section class="upnext-row">
 
-      <img class="upnext-ribbon"
-           src="images/up-next-panel.png"
-           alt="Up Next" />
+      <img
+        class="upnext-ribbon"
+        src="images/up-next-panel.png"
+        alt="Up Next"
+      />
 
       <div class="upnext-details">
 
         <div class="next-copy">
-          <h2 id="nextName">DUMBBELLS DRILL</h2>
-          <span id="nextGrade">Grade 7</span>
+          <h2 id="nextName">Loading next event...</h2>
+          <span id="nextGrade" hidden></span>
         </div>
 
         <div class="next-time">
           <div class="calendar-icon">▦</div>
           <div>
             <strong>STARTS IN</strong>
-            <span id="nextCountdown">05:00</span>
+            <span id="nextCountdown">--:--</span>
           </div>
         </div>
 
-        <img id="nextPhoto"
-             class="next-photo"
-             src="images/dumbbells-drill.png"
-             alt="Next event" />
+        <img
+          id="nextPhoto"
+          class="next-photo"
+          alt="Next event"
+          hidden
+        />
 
       </div>
     </section>

@@ -41,6 +41,29 @@ function getImageUrl(event) {
   return new URL(image, document.baseURI).href;
 }
 
+// EVENT IMAGE DISPLAY
+function updateEventImage(element, imageUrl, altText) {
+  if (!element) return;
+
+  element.alt = altText || "Sports event";
+
+  if (!imageUrl) {
+    element.removeAttribute("src");
+    element.hidden = true;
+    return;
+  }
+
+  element.hidden = false;
+
+  if (element.src !== imageUrl) {
+    element.src = imageUrl;
+  }
+
+  element.onerror = () => {
+    element.hidden = true;
+  };
+}
+
 // GRADE VISIBILITY
 function updateGrade(element, event) {
   if (!element || !event) return;
@@ -102,7 +125,7 @@ function updateLiveStream(state) {
 
   if (!embedUrl) {
     section.hidden = true;
-    frame.src = "";
+    frame.removeAttribute("src");
     return;
   }
 
@@ -123,31 +146,28 @@ function updatePortal(state) {
   const currentImage = getImageUrl(state.current);
   const nextImage = getImageUrl(state.next);
 
-  if ($("currentPhoto")) {
-    $("currentPhoto").alt =
-      state.current.name || "Current sports event";
-
-    if (currentImage) {
-      $("currentPhoto").src = currentImage;
-    }
-  }
+  updateEventImage(
+    $("currentPhoto"),
+    currentImage,
+    state.current.name || "Current sports event"
+  );
 
   if ($("currentName")) {
-    $("currentName").textContent = state.current.name || "";
+    $("currentName").textContent =
+      state.current.name || "Event name unavailable";
   }
 
   updateGrade($("currentGrade"), state.current);
 
-  if ($("nextPhoto")) {
-    $("nextPhoto").alt = state.next.name || "Next event";
-
-    if (nextImage) {
-      $("nextPhoto").src = nextImage;
-    }
-  }
+  updateEventImage(
+    $("nextPhoto"),
+    nextImage,
+    state.next.name || "Next event"
+  );
 
   if ($("nextName")) {
-    $("nextName").textContent = state.next.name || "";
+    $("nextName").textContent =
+      state.next.name || "Event name unavailable";
   }
 
   updateGrade($("nextGrade"), state.next);
