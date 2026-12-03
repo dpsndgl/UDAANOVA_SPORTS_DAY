@@ -495,10 +495,11 @@ body {
     padding: 4px 15px 0;
   }
 
-  .cambridge-logo {
-    width: 62px;
-    height: 65px;
-  }
+ .cambridge-logo {
+  width: 42px;
+  height: 45px;
+  object-fit: contain;
+}
 
   .udaanova-logo {
     grid-column: 1 / -1;
